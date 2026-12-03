@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"math"
 	"sort"
+	"strconv"
 	"time"
 
 	"github.com/shopspring/decimal"
@@ -115,6 +116,15 @@ func (wrapper *BitfinexWrapper) GetOrderBook(market *environment.Market) (*envir
 	}
 
 	return orderbook, nil
+}
+
+// CancelOrder cancels an order by its exchange order ID.
+func (wrapper *BitfinexWrapper) CancelOrder(market *environment.Market, orderID string) error {
+	id, err := strconv.ParseInt(orderID, 10, 64)
+	if err != nil || id <= 0 {
+		return fmt.Errorf("invalid order ID %q", orderID)
+	}
+	return wrapper.api.Orders.Cancel(id)
 }
 
 // BuyLimit performs a limit buy action.
