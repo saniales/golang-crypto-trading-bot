@@ -1,6 +1,6 @@
 module github.com/saniales/golang-crypto-trading-bot
 
-go 1.25
+go 1.27
 
 require (
 	github.com/adshao/go-binance/v2 v2.8.5
