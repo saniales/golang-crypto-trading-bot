@@ -22,8 +22,8 @@ import (
 
 	"github.com/adshao/go-binance/v2"
 	"github.com/saniales/golang-crypto-trading-bot/environment"
+	"github.com/saniales/golang-crypto-trading-bot/logging"
 	"github.com/shopspring/decimal"
-	"github.com/sirupsen/logrus"
 )
 
 // BinanceWrapper represents the wrapper for the Binance exchange.
@@ -358,7 +358,9 @@ func (wrapper *BinanceWrapper) subscribeMarketSummaryFeed(market *environment.Ma
 			Last:   last,
 			Volume: volume,
 		})
-	}, func(error) {})
+	}, func(err error) {
+		logging.Error("Binance market summary feed failed", "error", err)
+	})
 	if err != nil {
 		return err
 	}
@@ -370,13 +372,13 @@ func (wrapper *BinanceWrapper) subscribeOrderbookFeed(market *environment.Market
 		for {
 			_, lastUpdateID, err := wrapper.orderbookFromREST(market)
 			if err != nil {
-				logrus.Error(err)
+				logging.Error("Binance order book request failed", "error", err)
 				return
 			}
 			// 24 hours max
 			currentUpdateID := lastUpdateID
 
-			done, _, _ := binance.WsPartialDepthServe(MarketNameFor(market, wrapper), "20", func(event *binance.WsPartialDepthEvent) {
+			done, _, err := binance.WsPartialDepthServe(MarketNameFor(market, wrapper), "20", func(event *binance.WsPartialDepthEvent) {
 				if event.LastUpdateID <= currentUpdateID { // this update is more recent than the latest fetched
 					return
 				}
@@ -408,9 +410,13 @@ func (wrapper *BinanceWrapper) subscribeOrderbookFeed(market *environment.Market
 
 				wrapper.orderbook.Set(market, &orderbook)
 			}, func(err error) {
-				logrus.Error(err)
+				logging.Error("Binance order book feed failed", "error", err)
 			})
 
+			if err != nil {
+				logging.Error("Binance order book feed connection failed", "error", err)
+				return
+			}
 			<-done
 		}
 	}()

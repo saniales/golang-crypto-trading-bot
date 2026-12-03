@@ -12,6 +12,7 @@ import (
 
 	bitfinex "github.com/bitfinexcom/bitfinex-api-go/v1"
 	"github.com/saniales/golang-crypto-trading-bot/environment"
+	"github.com/saniales/golang-crypto-trading-bot/logging"
 )
 
 // BitfinexWrapper provides a Generic wrapper of the Bitfinex API.
@@ -276,7 +277,7 @@ func (wrapper *BitfinexWrapper) CalculateWithdrawFees(market *environment.Market
 func (wrapper *BitfinexWrapper) FeedConnect(markets []*environment.Market) error {
 	err := wrapper.api.WebSocket.Connect()
 	if err != nil {
-		fmt.Println(err)
+		logging.Error("Bitfinex websocket connection failed", "error", err)
 	}
 
 	bookMap := make(map[string]chan []float64)
@@ -295,7 +296,7 @@ func (wrapper *BitfinexWrapper) FeedConnect(markets []*environment.Market) error
 		for {
 			err = wrapper.api.WebSocket.Subscribe()
 			if err != nil {
-				fmt.Println(err)
+				logging.Error("Bitfinex websocket subscription failed", "error", err)
 			}
 
 			wrapper.api.WebSocket.Close()
@@ -309,7 +310,7 @@ func (wrapper *BitfinexWrapper) FeedConnect(markets []*environment.Market) error
 			for err != nil {
 				err = wrapper.api.WebSocket.Connect()
 				if err != nil {
-					fmt.Println(err)
+					logging.Error("Bitfinex websocket connection failed", "error", err)
 				}
 			}
 			wrapper.api.WebSocket.ClearSubscriptions()
