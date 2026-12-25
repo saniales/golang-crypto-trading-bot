@@ -43,6 +43,46 @@ simulated, so there are no open simulated orders to cancel. Kraken placement
 IDs may contain multiple transaction IDs; cancel each ID separately if that
 occurs.
 
+## Example: check the crowd mood before buying
+
+`examples.CrowdMoodExample` is a custom strategy that asks the
+[AssetFeed API](https://assetfeed.com/market-data/api?utm_source=github&utm_medium=pr&utm_campaign=integrations&utm_content=golang-crypto-trading-bot)
+for the crowd mood of a coin, a daily index from 0 (very bearish) to 100 (very
+bullish). It is an example and not a trading signal.
+
+Set your API key in the `ASSETFEED_API_KEY` environment variable, bind the
+strategy, and use `CrowdMoodExample` as the strategy name for a `BTC-USDT` market
+in the configuration file:
+
+```go
+strategies.AddCustomStrategy(examples.CrowdMoodExample)
+bot.Execute()
+```
+
+As written it only logs whether the check passed. To gate your own buy, pass a
+function instead, and try it with `simulation_mode: true` first:
+
+```go
+strategies.AddCustomStrategy(examples.NewCrowdMoodStrategy(examples.CrowdMoodOptions{
+    Coins:   map[string]string{"BTC-USDT": "bitcoin"}, // market name -> coin slug
+    MinMood: 55,
+    Buy: func(wrappers []exchanges.ExchangeWrapper, market *environment.Market) error {
+        _, err := wrappers[0].BuyMarket(market, 0.001)
+        return err
+    },
+}))
+```
+
+The strategy asks for the last 7 days once every 24 hours and uses the newest day
+that has a value; the log also shows the average over those days. Set
+`ASSETFEED_DAYS` to 3, 14, 30, 90, 180 or 365 for another period (longer ones
+depend on the account). If the key is rejected or has no requests left, the log
+says so and nothing is bought. Days with too few posts are `null` and are passed over, and
+nothing is bought when the newest value is more than 4 days old or the request
+fails. `Buy` is called at most once per market for each day of mood data while
+the bot is running. An error from `Buy` stops the strategy, as with other
+interval strategies.
+
 ## External logging
 
 Applications embedding the bot can attach a logger before calling `Execute`:
